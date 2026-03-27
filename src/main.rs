@@ -1,4 +1,8 @@
+use std::net::IpAddr;
+use std::path::PathBuf;
+
 use axum::Router;
+use clap::Parser;
 
 use llm_router::*;
 use llm_router::{
@@ -6,11 +10,25 @@ use llm_router::{
     state::provider::{ProviderConfig, ProviderManager},
 };
 
+#[derive(Parser, Debug)]
+struct Config {
+    #[arg(long, default_value = "providers.json")]
+    providers: PathBuf,
+
+    #[arg(long, default_value = "0.0.0.0")]
+    host: IpAddr,
+
+    #[arg(short, long, default_value = "3001")]
+    port: u16,
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    let config = Config::parse();
+
     tracing_subscriber::fmt::init();
 
-    let providers = std::fs::read_to_string("providers.json")?;
+    let providers = std::fs::read_to_string(config.providers)?;
     let providers: Vec<ProviderConfig> = serde_json::from_str(&providers)?;
 
     let client = Client::new();
@@ -27,7 +45,10 @@ async fn main() -> anyhow::Result<()> {
         .nest("/proxy/api/v1", proxy)
         .fallback(error::not_found);
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3001").await?;
+    let listener = tokio::net::TcpListener::bind((config.host, config.port)).await?;
+
+    tracing::info!("listening on {}:{}", config.host, config.port);
+
     axum::serve(listener, app).await?;
 
     Ok(())

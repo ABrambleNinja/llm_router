@@ -13,6 +13,7 @@ use crate::{
     llm::{LlmRequest, LlmRequestReturning},
 };
 
+pub type ForwardedResponse = http::Response<hyper::body::Incoming>;
 type InnerClient = LegacyClient<HttpsConnector<HttpConnector>, Body>;
 
 /// A client for making requests to the upstream server.
@@ -39,7 +40,7 @@ impl Client {
         &self,
         request_token: provider::ProviderRequestToken,
         request: Req,
-    ) -> Result<http::Response<hyper::body::Incoming>, AppError> {
+    ) -> Result<ForwardedResponse, AppError> {
         let url = request_token.base_url.join(Req::get_endpoint())?;
 
         let new_uri = Uri::try_from(url.as_str())?;

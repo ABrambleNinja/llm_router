@@ -116,9 +116,7 @@ impl ProviderManager {
             .collect()
     }
 
-    /// Retrieves the provider info (base url and api key), if the provider
-    /// exists.
-    // FIXME: new struct for return type here
+    /// Retrieves a token to use the provider if the provider exists.
     pub(super) fn get_provider_for_request(
         &self,
         provider: &ProviderName,
@@ -145,7 +143,7 @@ impl ProviderManager {
 }
 
 /// A request token for a provider, containing the base URL and an API key token.
-pub struct ProviderRequestToken {
+pub(super) struct ProviderRequestToken {
     pub base_url: Url,
     pub api_key: ApiKey,
 }
