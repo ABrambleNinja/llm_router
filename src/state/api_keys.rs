@@ -1,10 +1,10 @@
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-/// A token representing an API key that can be used once.
+/// An upstream API key token that can be used once.
 #[derive(Serialize, Deserialize)]
-pub struct ApiKey(String);
+pub struct UpstreamKey(String);
 
-impl ApiKey {
+impl UpstreamKey {
     /// Gets the underlying key.
     pub(super) fn consume(self) -> String {
         self.0
@@ -12,36 +12,36 @@ impl ApiKey {
 
     /// (Private) clone function.
     fn clone(&self) -> Self {
-        ApiKey(self.0.clone())
+        UpstreamKey(self.0.clone())
     }
 }
 
 // We manually implement Debug to avoid accidentally logging API keys
-impl std::fmt::Debug for ApiKey {
+impl std::fmt::Debug for UpstreamKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_tuple("ApiKey").field(&"(redacted)").finish()
     }
 }
 
 /// Store for API keys that supports some selection strategy.
-pub trait ApiKeyStore: Serialize + DeserializeOwned {
+pub trait UpstreamKeyStore: Serialize + DeserializeOwned {
     /// Returns an API key, according to the strategy.
-    fn get(&self) -> ApiKey;
+    fn get(&self) -> UpstreamKey;
 }
 
 /// Strategy for selecting an API key.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(tag = "strategy")]
-pub enum ApiKeyStrategy {
+pub enum UpstreamKeyStrategy {
     OneKey(OneKeyStrategy),
     RoundRobin(RoundRobinStrategy),
 }
 
-impl ApiKeyStore for ApiKeyStrategy {
-    fn get(&self) -> ApiKey {
+impl UpstreamKeyStore for UpstreamKeyStrategy {
+    fn get(&self) -> UpstreamKey {
         match self {
-            ApiKeyStrategy::OneKey(only_one_key) => only_one_key.get(),
-            ApiKeyStrategy::RoundRobin(round_robin) => round_robin.get(),
+            UpstreamKeyStrategy::OneKey(only_one_key) => only_one_key.get(),
+            UpstreamKeyStrategy::RoundRobin(round_robin) => round_robin.get(),
         }
     }
 }
@@ -50,14 +50,14 @@ impl ApiKeyStore for ApiKeyStrategy {
 /// Each time a key is selected, switches to the next key in order.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct RoundRobinStrategy {
-    keys: Vec<ApiKey>,
+    keys: Vec<UpstreamKey>,
 
     #[serde(default)]
     index: std::sync::atomic::AtomicUsize,
 }
 
-impl ApiKeyStore for RoundRobinStrategy {
-    fn get(&self) -> ApiKey {
+impl UpstreamKeyStore for RoundRobinStrategy {
+    fn get(&self) -> UpstreamKey {
         let index = self
             .index
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
@@ -71,11 +71,11 @@ impl ApiKeyStore for RoundRobinStrategy {
 /// Always returns the same key.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct OneKeyStrategy {
-    key: ApiKey,
+    key: UpstreamKey,
 }
 
-impl ApiKeyStore for OneKeyStrategy {
-    fn get(&self) -> ApiKey {
+impl UpstreamKeyStore for OneKeyStrategy {
+    fn get(&self) -> UpstreamKey {
         self.key.clone()
     }
 }

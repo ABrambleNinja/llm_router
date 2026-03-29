@@ -4,7 +4,7 @@ pub mod client;
 /// The provider manager for handling LLM providers.
 pub mod provider;
 
-/// API key management.
+/// Upstream API key management.
 pub mod api_keys;
 
 use std::sync::Arc;

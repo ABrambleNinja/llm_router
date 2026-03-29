@@ -36,7 +36,7 @@ struct ProviderDetails {
     base_url: Url,
 
     /// The API keys and associated strategy for choosing which key to use.
-    api_keys: ApiKeyStrategy,
+    api_keys: UpstreamKeyStrategy,
 }
 
 impl ProviderDetails {
@@ -145,7 +145,7 @@ impl ProviderManager {
 /// A request token for a provider, containing the base URL and an API key token.
 pub(super) struct ProviderRequestToken {
     pub base_url: Url,
-    pub api_key: ApiKey,
+    pub api_key: UpstreamKey,
 }
 
 /// A provider, with its details and cached list of models.
