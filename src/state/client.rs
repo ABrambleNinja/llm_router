@@ -1,7 +1,7 @@
 use axum::body::Body;
 use http::Uri;
 use http_body_util::BodyExt;
-use hyper_tls::HttpsConnector;
+use hyper_rustls::HttpsConnector;
 use hyper_util::{
     client::legacy::{Client as LegacyClient, connect::HttpConnector},
     rt::TokioExecutor,
@@ -20,19 +20,21 @@ type InnerClient = LegacyClient<HttpsConnector<HttpConnector>, Body>;
 #[derive(Clone)]
 pub struct Client(InnerClient);
 
-impl Default for Client {
-    fn default() -> Self {
-        let inner =
-            LegacyClient::<(), ()>::builder(TokioExecutor::new()).build(HttpsConnector::new());
-
-        Client(inner)
-    }
-}
-
 impl Client {
     /// Creates a new client.
-    pub fn new() -> Self {
-        Self::default()
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the HTTPS connector fails to be created.
+    pub fn new() -> Result<Self, std::io::Error> {
+        let https = hyper_rustls::HttpsConnectorBuilder::new()
+            .with_native_roots()?
+            .https_or_http()
+            .enable_http1()
+            .build();
+        let inner = LegacyClient::<(), ()>::builder(TokioExecutor::new()).build(https);
+
+        Ok(Client(inner))
     }
 
     /// Executes an LLM request, returning the raw HTTP response.
@@ -65,11 +67,7 @@ impl Client {
             .header("Content-Type", "application/json")
             .body(Body::new(body))?;
 
-        let response = self
-            .0
-            .request(request)
-            .await
-            .inspect(|response| tracing::debug!("response: {response:?}"))?;
+        let response = self.0.request(request).await?;
 
         Ok(response)
     }

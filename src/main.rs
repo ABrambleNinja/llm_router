@@ -35,7 +35,7 @@ async fn main() -> anyhow::Result<()> {
     let providers = std::fs::read_to_string(config.providers)?;
     let providers: Vec<ProviderConfig> = serde_json::from_str(&providers)?;
 
-    let client = Client::new();
+    let client = Client::new()?;
 
     let provider_data = ProviderManager::from_provider_configs(&client, providers).await?;
 
