@@ -15,3 +15,6 @@ pub mod state;
 
 /// Authentication for the application.
 pub mod auth;
+
+/// Strategies for choosing an entry from a collection.
+pub mod strategy;

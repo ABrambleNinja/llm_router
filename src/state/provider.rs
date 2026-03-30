@@ -63,7 +63,7 @@ impl ProviderDetails {
 }
 
 /// All providers in use.
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct ProviderManager(Arc<RwLock<ProviderManagerInner>>);
 
 impl ProviderManager {
