@@ -13,7 +13,7 @@ use crate::{
     llm::*,
     state::{
         AppState,
-        provider::{ProviderAndModelName, ProviderName},
+        provider::{ProviderAndModelName, ProviderManager, ProviderName},
     },
 };
 
@@ -30,8 +30,8 @@ pub fn proxy_router(app_state: AppState) -> Router {
 }
 
 /// Gets all models for all providers.
-async fn get_models(State(app_state): State<AppState>) -> Json<response::ModelList> {
-    Json(app_state.providers.read().await.get_models())
+async fn get_models(State(providers): State<ProviderManager>) -> Json<response::ModelList> {
+    Json(providers.get_models().await)
 }
 
 /// Forwards a chat completion request to the relevant upstream provider.

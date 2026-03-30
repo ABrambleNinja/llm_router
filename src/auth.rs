@@ -1,4 +1,4 @@
-use std::{collections::HashMap, str::FromStr};
+use std::{collections::HashMap, str::FromStr, sync::Arc};
 
 use axum::{
     extract::{Request, State},
@@ -13,28 +13,33 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
 
-use crate::{error::AppError, state::AppState};
+use crate::error::AppError;
+
+#[derive(Clone)]
+pub struct ApiKeyStore(Arc<ApiKeyStoreInner>);
 
 /// Stores API keys and their associated permissions.
-pub struct ApiKeyStore {
+pub struct ApiKeyStoreInner {
     keys: HashMap<ApiKey, Permissions>,
 }
 
 impl FromIterator<AccessKeyConfig> for ApiKeyStore {
     fn from_iter<T: IntoIterator<Item = AccessKeyConfig>>(iter: T) -> Self {
-        Self {
+        let inner = ApiKeyStoreInner {
             keys: iter
                 .into_iter()
                 .map(|AccessKeyConfig { key, permissions }| (key, permissions))
                 .collect(),
-        }
+        };
+
+        Self(Arc::new(inner))
     }
 }
 
 impl ApiKeyStore {
     /// Gets the permissions for a given API key, if it exists.
     pub fn get(&self, key: &ApiKey) -> Option<&Permissions> {
-        self.keys.get(key)
+        self.0.keys.get(key)
     }
 }
 
@@ -113,14 +118,13 @@ impl TryFrom<Authorization<Bearer>> for ApiKey {
 /// store.
 pub async fn require_auth(
     TypedHeader(auth): TypedHeader<Authorization<Bearer>>,
-    State(state): State<AppState>,
+    State(state): State<ApiKeyStore>,
     mut request: Request,
     next: Next,
 ) -> Result<Response, AppError> {
     let token = ApiKey::try_from(auth).map_err(AuthError::ParseTokenError)?;
 
     let perms = state
-        .keys
         .get(&token)
         .ok_or(AuthError::TokenNotFoundError)?
         .to_owned();

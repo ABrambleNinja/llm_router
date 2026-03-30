@@ -5,11 +5,9 @@ use axum::{Router, middleware};
 use clap::Parser;
 
 use llm_router::auth::AccessKeyConfig;
+use llm_router::state::provider::ProviderManager;
 use llm_router::*;
-use llm_router::{
-    state::client::Client,
-    state::provider::{ProviderConfig, ProviderManager},
-};
+use llm_router::{state::client::Client, state::provider::ProviderConfig};
 
 #[derive(Parser, Debug)]
 struct Config {
@@ -42,7 +40,9 @@ async fn main() -> anyhow::Result<()> {
     let keys = std::fs::read_to_string(config.keys)?;
     let keys: Vec<AccessKeyConfig> = serde_json::from_str(&keys)?;
 
-    let app_state = state::AppState::new(client, provider_data, keys);
+    let key_manager = keys.into_iter().collect();
+
+    let app_state = state::AppState::new(client, provider_data, key_manager);
 
     let admin = admin::admin_router(app_state.clone());
     let proxy = proxy::proxy_router(app_state.clone());

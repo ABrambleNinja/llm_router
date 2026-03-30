@@ -1,8 +1,9 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 use nutype::nutype;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use tokio::sync::RwLock;
 use url::Url;
 
 use super::{Client, api_keys::*};
@@ -62,10 +63,8 @@ impl ProviderDetails {
 }
 
 /// All providers in use.
-#[derive(Debug)]
-pub struct ProviderManager {
-    providers: HashMap<ProviderName, Provider>,
-}
+#[derive(Clone)]
+pub struct ProviderManager(Arc<RwLock<ProviderManagerInner>>);
 
 impl ProviderManager {
     /// Builds a new `ProviderManager` from the given provider configurations.
@@ -96,11 +95,42 @@ impl ProviderManager {
 
         let providers = providers_fut.try_collect().await?;
 
-        Ok(Self { providers })
+        let provider_manager = ProviderManagerInner { providers };
+
+        Ok(Self(Arc::new(RwLock::new(provider_manager))))
     }
 
     /// Returns a list of all models available from all providers.
-    pub fn get_models(&self) -> response::ModelList {
+    pub async fn get_models(&self) -> response::ModelList {
+        self.0.read().await.get_models()
+    }
+
+    /// Retrieves a token to use the provider if the provider exists.
+    pub(super) async fn get_provider_for_request(
+        &self,
+        provider: &ProviderName,
+    ) -> Result<ProviderRequestToken, AppError> {
+        self.0.read().await.get_provider_for_request(provider)
+    }
+
+    /// Updates the list of models for all providers.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any of the providers fail to respond, or respond
+    /// with bad data.
+    pub(super) async fn update_models(&self, client: &Client) -> Result<(), AppError> {
+        self.0.write().await.update_models(client).await
+    }
+}
+
+#[derive(Debug)]
+struct ProviderManagerInner {
+    providers: HashMap<ProviderName, Provider>,
+}
+
+impl ProviderManagerInner {
+    fn get_models(&self) -> response::ModelList {
         self.providers
             .iter()
             .flat_map(|(provider_name, provider)| {
@@ -116,8 +146,7 @@ impl ProviderManager {
             .collect()
     }
 
-    /// Retrieves a token to use the provider if the provider exists.
-    pub(super) fn get_provider_for_request(
+    fn get_provider_for_request(
         &self,
         provider: &ProviderName,
     ) -> Result<ProviderRequestToken, AppError> {
@@ -127,13 +156,7 @@ impl ProviderManager {
             .map(|p| p.details.get_request_token())
     }
 
-    /// Updates the list of models for all providers.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if any of the providers fail to respond, or respond
-    /// with bad data.
-    pub(super) async fn update_models(&mut self, client: &Client) -> Result<(), AppError> {
+    async fn update_models(&mut self, client: &Client) -> Result<(), AppError> {
         for provider in self.providers.values_mut() {
             provider.update_models(client).await?;
         }
