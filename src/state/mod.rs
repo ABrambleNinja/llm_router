@@ -12,7 +12,11 @@ use std::sync::Arc;
 use axum::response::{IntoResponse, Response};
 use tokio::sync::RwLock;
 
-use crate::{error::AppError, llm::LlmRequest};
+use crate::{
+    auth::{self, AccessKeyConfig},
+    error::AppError,
+    llm::LlmRequest,
+};
 use client::Client;
 use provider::*;
 
@@ -21,16 +25,23 @@ use provider::*;
 pub struct AppState {
     pub client: Client,
     pub providers: Arc<RwLock<ProviderManager>>,
+    pub keys: Arc<auth::ApiKeyStore>,
 }
 
 impl AppState {
     /// Creates a new `AppState` with the given client and provider manager.
-    pub fn new(client: Client, provider_data: ProviderManager) -> Self {
-        let provider_data = Arc::new(RwLock::new(provider_data));
+    pub fn new(
+        client: Client,
+        provider_data: ProviderManager,
+        keys: impl IntoIterator<Item = AccessKeyConfig>,
+    ) -> Self {
+        let providers = Arc::new(RwLock::new(provider_data));
+        let keys = Arc::new(keys.into_iter().collect());
 
         Self {
             client,
-            providers: provider_data,
+            providers,
+            keys,
         }
     }
 

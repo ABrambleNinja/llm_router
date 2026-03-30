@@ -12,3 +12,6 @@ pub mod proxy;
 
 /// The internal state of the application.
 pub mod state;
+
+/// Authentication for the application.
+pub mod auth;

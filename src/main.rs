@@ -1,9 +1,10 @@
 use std::net::IpAddr;
 use std::path::PathBuf;
 
-use axum::Router;
+use axum::{Router, middleware};
 use clap::Parser;
 
+use llm_router::auth::AccessKeyConfig;
 use llm_router::*;
 use llm_router::{
     state::client::Client,
@@ -14,6 +15,9 @@ use llm_router::{
 struct Config {
     #[arg(long, default_value = "providers.json")]
     providers: PathBuf,
+
+    #[arg(long, default_value = "keys.json")]
+    keys: PathBuf,
 
     #[arg(long, default_value = "0.0.0.0")]
     host: IpAddr,
@@ -35,7 +39,10 @@ async fn main() -> anyhow::Result<()> {
 
     let provider_data = ProviderManager::from_provider_configs(&client, providers).await?;
 
-    let app_state = state::AppState::new(client, provider_data);
+    let keys = std::fs::read_to_string(config.keys)?;
+    let keys: Vec<AccessKeyConfig> = serde_json::from_str(&keys)?;
+
+    let app_state = state::AppState::new(client, provider_data, keys);
 
     let admin = admin::admin_router(app_state.clone());
     let proxy = proxy::proxy_router(app_state.clone());
@@ -43,6 +50,10 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .nest("/admin", admin)
         .nest("/proxy/api/v1", proxy)
+        .route_layer(middleware::from_fn_with_state(
+            app_state,
+            auth::require_auth,
+        ))
         .fallback(error::not_found);
 
     let listener = tokio::net::TcpListener::bind((config.host, config.port)).await?;

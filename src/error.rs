@@ -3,6 +3,8 @@ use http::StatusCode;
 use thiserror::Error;
 use tracing::{error, info};
 
+use crate::auth;
+
 /// The errors returned by this application.
 #[derive(Debug, Error)]
 #[non_exhaustive]
@@ -25,6 +27,8 @@ pub enum AppError {
     HttpError(#[from] http::Error),
     #[error("unsupported method")]
     UnsupportedMethod,
+    #[error("unauthorized: {0}")]
+    Unauthorized(#[from] auth::AuthError),
 }
 
 impl IntoResponse for AppError {
@@ -38,6 +42,8 @@ impl IntoResponse for AppError {
                 info!("bad request: {:?}", self);
                 StatusCode::BAD_REQUEST
             }
+
+            AppError::Unauthorized(_) => StatusCode::UNAUTHORIZED,
 
             AppError::HyperError(_) => {
                 info!("bad gateway: {:?}", self);
