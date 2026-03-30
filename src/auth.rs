@@ -5,7 +5,10 @@ use axum::{
     middleware::Next,
     response::Response,
 };
-use http::{HeaderMap, HeaderValue};
+use axum_extra::{
+    TypedHeader,
+    headers::{Authorization, authorization::Bearer},
+};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use uuid::Uuid;
@@ -90,23 +93,15 @@ impl FromStr for ApiKey {
 /// Error parsing an API key from a header value.
 #[derive(Debug, Error)]
 pub enum ApiKeyParseError {
-    #[error("header contains invalid format")]
-    InvalidFormat,
     #[error("uuid error: {0}")]
     UuidError(#[from] uuid::Error),
 }
 
-impl TryFrom<&HeaderValue> for ApiKey {
+impl TryFrom<Authorization<Bearer>> for ApiKey {
     type Error = ApiKeyParseError;
 
-    fn try_from(value: &HeaderValue) -> Result<Self, Self::Error> {
-        let s = value
-            .to_str()
-            .ok()
-            .and_then(|s| s.trim().strip_prefix("Bearer "))
-            .ok_or(ApiKeyParseError::InvalidFormat)?;
-
-        Ok(s.parse()?)
+    fn try_from(value: Authorization<Bearer>) -> Result<Self, Self::Error> {
+        Ok(value.token().parse()?)
     }
 }
 
@@ -117,43 +112,23 @@ impl TryFrom<&HeaderValue> for ApiKey {
 /// Returns an error if the API key is missing, invalid, or not found in the
 /// store.
 pub async fn require_auth(
-    headers: HeaderMap,
+    TypedHeader(auth): TypedHeader<Authorization<Bearer>>,
     State(state): State<AppState>,
     mut request: Request,
     next: Next,
 ) -> Result<Response, AppError> {
-    let perms = get_permissions(&headers, &state.keys)?;
+    let token = ApiKey::try_from(auth).map_err(AuthError::ParseTokenError)?;
+
+    let perms = state
+        .keys
+        .get(&token)
+        .ok_or(AuthError::TokenNotFoundError)?
+        .to_owned();
 
     request.extensions_mut().insert(perms);
 
     let response = next.run(request).await;
     Ok(response)
-}
-
-/// Gets the permissions for a given API key.
-///
-/// # Errors
-///
-/// Returns an error if the API key is invalid or not found in the store.
-fn get_permissions(headers: &HeaderMap, keys: &ApiKeyStore) -> Result<Permissions, AuthError> {
-    let key = get_token(headers)?;
-    let perms = keys
-        .get(&key)
-        .ok_or(AuthError::TokenNotFoundError)?
-        .to_owned();
-    Ok(perms)
-}
-
-/// Extracts the API key from the request headers.
-///
-/// # Errors
-///
-/// Returns an error if the API key is missing or invalid.
-fn get_token(headers: &HeaderMap) -> Result<ApiKey, AuthError> {
-    use AuthError::{MissingTokenError, ParseTokenError};
-    let header = headers.get("Authorization").ok_or(MissingTokenError)?;
-
-    ApiKey::try_from(header).map_err(ParseTokenError)
 }
 
 /// Represents an authentication error.
