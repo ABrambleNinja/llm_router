@@ -7,12 +7,18 @@ pub mod provider;
 /// Upstream API key management.
 pub mod api_keys;
 
-use axum::{
-    extract::FromRef,
-    response::{IntoResponse, Response},
-};
+/// Custom models.
+pub mod custom_models;
 
-use crate::{auth::ApiKeyStore, error::AppError, llm::LlmRequest};
+use axum::extract::FromRef;
+
+use crate::{
+    auth::ApiKeyStore,
+    error::AppError,
+    llm::{self, LlmRequest},
+    proxy::RawChatCompletion,
+    state::client::ForwardedResponse,
+};
 use client::Client;
 use provider::*;
 
@@ -20,7 +26,7 @@ use provider::*;
 #[derive(Clone)]
 pub struct AppState {
     client: Client,
-    providers: ProviderManager,
+    pub providers: ProviderManager,
     auth: ApiKeyStore,
 }
 
@@ -46,22 +52,28 @@ impl AppState {
         }
     }
 
-    /// Executes an LLM request, returning the raw HTTP response.
+    /// Handles a chat completion request by forwarding it to the appropriate
+    /// provider.
     ///
     /// # Errors
     ///
-    /// Returns an error if the provider does not exist or fails to respond.
-    pub async fn execute_raw<Req: LlmRequest>(
+    /// Returns an error if the model is not found or if the upstream provider
+    /// fails to respond.
+    pub async fn handle_chat_completion(
         &self,
-        provider: &ProviderName,
-        request: Req,
-    ) -> Result<Response, AppError> {
-        let request_token = self.providers.get_provider_for_request(provider).await?;
+        payload: RawChatCompletion,
+    ) -> Result<ForwardedResponse, AppError> {
+        let RawChatCompletion { model, data } = payload;
 
-        self.client
-            .execute_raw(request_token, request)
-            .await
-            .map(IntoResponse::into_response)
+        let ModelContext {
+            provider_name,
+            model_name,
+            overrides,
+        } = self.providers.read().await.get_model_context(model)?;
+
+        let request = llm::request::ChatCompletion::new(model_name, data).with_overrides(overrides);
+
+        self.execute_raw(&provider_name, request).await
     }
 
     /// Refreshes the models for all providers.
@@ -71,6 +83,25 @@ impl AppState {
     /// Returns an error if any of the providers fail to respond, or respond
     /// with bad data.
     pub async fn refresh_models(&self) -> Result<(), AppError> {
-        self.providers.update_models(&self.client).await
+        self.providers
+            .write()
+            .await
+            .update_models(&self.client)
+            .await
+    }
+
+    /// Executes an LLM request, returning the raw HTTP response.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the provider does not exist or fails to respond.
+    async fn execute_raw<Req: LlmRequest>(
+        &self,
+        provider: &ProviderName,
+        request: Req,
+    ) -> Result<ForwardedResponse, AppError> {
+        let request_token = self.providers.read().await.get_provider_token(provider)?;
+
+        self.client.execute_raw(request_token, request).await
     }
 }

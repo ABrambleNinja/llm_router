@@ -1,4 +1,3 @@
-use axum::body::Body;
 use http::Uri;
 use http_body_util::BodyExt;
 use hyper_rustls::HttpsConnector;
@@ -14,7 +13,7 @@ use crate::{
 };
 
 pub type ForwardedResponse = http::Response<hyper::body::Incoming>;
-type InnerClient = LegacyClient<HttpsConnector<HttpConnector>, Body>;
+type InnerClient = LegacyClient<HttpsConnector<HttpConnector>, String>;
 
 /// A client for making requests to the upstream server.
 #[derive(Clone)]
@@ -65,7 +64,7 @@ impl Client {
                 format!("Bearer {}", request_token.api_key.consume()),
             )
             .header("Content-Type", "application/json")
-            .body(Body::new(body))?;
+            .body(body)?;
 
         let response = self.0.request(request).await?;
 
@@ -78,7 +77,9 @@ impl Client {
         request_token: provider::ProviderRequestToken,
         request: Req,
     ) -> Result<Req::Returning, AppError> {
-        let raw_output = self.execute_raw(request_token, request).await?;
+        let raw_output = self
+            .execute_raw(request_token, /*overrides,*/ request)
+            .await?;
 
         let body = raw_output.collect().await?.to_bytes();
         let parsed_output = serde_json::from_slice(&body)?;

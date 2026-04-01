@@ -7,6 +7,8 @@ pub mod response;
 use nutype::nutype;
 use serde::{Serialize, de::DeserializeOwned};
 
+use crate::state::custom_models;
+
 /// A trait for LLM requests.
 /// Implementers of this trait will be serialized and called at the provided
 /// endpoint and with the provided method.
@@ -25,3 +27,9 @@ pub trait LlmRequestReturning: LlmRequest {
 /// An upstream model name for an LLM.
 #[nutype(derive(Debug, Display, Clone, Serialize, Deserialize))]
 pub struct ModelName(String);
+
+impl From<custom_models::ModelName> for ModelName {
+    fn from(name: custom_models::ModelName) -> Self {
+        Self::new(name.into_inner())
+    }
+}

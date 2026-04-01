@@ -1,19 +1,17 @@
-use std::collections::HashMap;
-
 use axum::{
     Json, Router,
     extract::State,
-    response::Response,
     routing::{get, post},
 };
 use serde::Deserialize;
 
 use crate::{
     error::AppError,
-    llm::*,
+    llm,
     state::{
         AppState,
-        provider::{ProviderAndModelName, ProviderManager, ProviderName},
+        client::ForwardedResponse,
+        provider::{ProviderManager, RequestModelName},
     },
 };
 
@@ -30,43 +28,24 @@ pub fn proxy_router(app_state: AppState) -> Router {
 }
 
 /// Gets all models for all providers.
-async fn get_models(State(providers): State<ProviderManager>) -> Json<response::ModelList> {
-    Json(providers.get_models().await)
+async fn get_models(State(providers): State<ProviderManager>) -> Json<llm::response::ModelList> {
+    Json(providers.read().await.get_models())
 }
 
 /// Forwards a chat completion request to the relevant upstream provider.
 async fn handle_chat_completions(
     State(app_state): State<AppState>,
-    Json(payload): Json<ChatCompletionWithProvider>,
-) -> Result<Response, AppError> {
-    let (provider, payload) = payload.extract_provider();
-
-    app_state.execute_raw(&provider, payload).await
+    Json(payload): Json<RawChatCompletion>,
+) -> Result<ForwardedResponse, AppError> {
+    app_state.handle_chat_completion(payload).await
 }
 
 /// The payload for a chat completion request.
-/// Expects the model name to be of the format `provider/upstream_model_name`
+/// Expects the model name to be a [`RequestModelName`].
 #[derive(Deserialize)]
-struct ChatCompletionWithProvider {
-    model: ProviderAndModelName,
+pub struct RawChatCompletion {
+    pub model: RequestModelName,
 
     #[serde(flatten)]
-    extra: HashMap<String, serde_json::Value>,
-}
-
-impl ChatCompletionWithProvider {
-    /// Removes the provider name from the provider and model name provided.
-    /// Returns both the provider name, as well as a `ChatCompletion` request
-    /// for the upstream.
-    pub fn extract_provider(self) -> (ProviderName, request::ChatCompletion) {
-        let provider = self.model.provider;
-        let model = self.model.model;
-
-        let upstream_request = request::ChatCompletion {
-            model,
-            extra: self.extra,
-        };
-
-        (provider, upstream_request)
-    }
+    pub data: llm::request::UnstructuredData,
 }

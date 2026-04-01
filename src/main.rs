@@ -5,6 +5,7 @@ use axum::{Router, middleware};
 use clap::Parser;
 
 use llm_router::auth::AccessKeyConfig;
+use llm_router::state::custom_models::CustomModelConfig;
 use llm_router::state::provider::ProviderManager;
 use llm_router::*;
 use llm_router::{state::client::Client, state::provider::ProviderConfig};
@@ -16,6 +17,9 @@ struct Config {
 
     #[arg(long, default_value = "keys.json")]
     keys: PathBuf,
+
+    #[arg(long, default_value = "custom_models.json")]
+    custom_models: PathBuf,
 
     #[arg(long, default_value = "0.0.0.0")]
     host: IpAddr,
@@ -33,9 +37,12 @@ async fn main() -> anyhow::Result<()> {
     let providers = std::fs::read_to_string(config.providers)?;
     let providers: Vec<ProviderConfig> = serde_json::from_str(&providers)?;
 
+    let custom_models = std::fs::read_to_string(config.custom_models)?;
+    let custom_models: Vec<CustomModelConfig> = serde_json::from_str(&custom_models)?;
+
     let client = Client::new()?;
 
-    let provider_data = ProviderManager::from_provider_configs(&client, providers).await?;
+    let provider_data = ProviderManager::from_configs(&client, providers, custom_models).await?;
 
     let keys = std::fs::read_to_string(config.keys)?;
     let keys: Vec<AccessKeyConfig> = serde_json::from_str(&keys)?;

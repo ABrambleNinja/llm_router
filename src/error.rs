@@ -11,6 +11,8 @@ use crate::auth;
 pub enum AppError {
     #[error("provider not found")]
     ProviderNotFound,
+    #[error("custom model not found")]
+    CustomModelNotFound,
     #[error("(de)serialization error: {0}")]
     SerializationError(#[from] serde_json::Error),
     #[error("uri error: {0}")]
@@ -35,6 +37,7 @@ impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status_code = match self {
             AppError::ProviderNotFound
+            | AppError::CustomModelNotFound
             | AppError::HttpError(_)
             | AppError::UriError(_)
             | AppError::UrlError(_)

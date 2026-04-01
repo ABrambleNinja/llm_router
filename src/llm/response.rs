@@ -20,5 +20,4 @@ impl FromIterator<Model> for ModelList {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Model {
     pub id: ModelName,
-    pub created: usize,
 }
