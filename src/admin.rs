@@ -9,7 +9,7 @@ use axum::{
 use crate::{auth::Permissions, error::AppError, state::AppState};
 
 /// The router for the admin interface.
-pub fn admin_router(state: AppState) -> Router {
+pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/refresh_models", post(refresh_models))
         .route_layer(middleware::from_fn(require_admin))

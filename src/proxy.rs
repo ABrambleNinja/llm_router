@@ -20,7 +20,7 @@ use crate::{
     reason = "`OpenAI` is not the name of a struct that needs to be linked"
 )]
 /// The router that implements (a subset of) the OpenAI spec.
-pub fn proxy_router(app_state: AppState) -> Router {
+pub fn router(app_state: AppState) -> Router {
     Router::new()
         .route("/models", get(get_models))
         .route("/chat/completions", post(handle_chat_completions))

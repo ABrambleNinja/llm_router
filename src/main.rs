@@ -51,8 +51,8 @@ async fn main() -> anyhow::Result<()> {
 
     let app_state = state::AppState::new(client, provider_data, key_manager);
 
-    let admin = admin::admin_router(app_state.clone());
-    let proxy = proxy::proxy_router(app_state.clone());
+    let admin = admin::router(app_state.clone());
+    let proxy = proxy::router(app_state.clone());
 
     let app = Router::new()
         .nest("/admin", admin)
