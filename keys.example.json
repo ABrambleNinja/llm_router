@@ -1,0 +1,14 @@
+[
+  {
+    "key": "[replace with uuid v4]",
+    "permissions": {
+      "is_admin": true
+    }
+  },
+  {
+    "key": "[replace with uuid v4]",
+    "permissions": {
+      "is_admin": false
+    }
+  }
+]

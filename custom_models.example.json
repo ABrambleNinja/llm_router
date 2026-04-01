@@ -1,0 +1,40 @@
+[
+  {
+    "name": "deepseek-v3.2",
+    "providers": {
+      "strategy": "RoundRobin",
+      "entries": [
+        {
+          "provider_name": "openrouter",
+          "overrides": {
+            "model": "deepseek/deepseek-v3.2"
+          }
+        },
+        {
+          "provider_name": "vercel",
+          "overrides": {
+            "model": "deepseek/deepseek-v3.2",
+            "providerOptions": {
+              "gateway": {
+                "only": ["deepseek", "bedrock"]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "glm-5",
+    "providers": {
+      "strategy": "OneEntry",
+      "entry": {
+        "provider_name": "openrouter",
+        "overrides": {
+          "model": "z-ai/glm-5",
+          "temperature": 0.7
+        }
+      }
+    }
+  }
+]

@@ -1,0 +1,18 @@
+[
+  {
+    "name": "openrouter",
+    "base_url": "https://openrouter.ai/api/v1/",
+    "api_keys": {
+      "strategy": "OneEntry",
+      "entry": "sk-or-v1-[redacted]"
+    }
+  },
+  {
+    "name": "vercel",
+    "base_url": "https://ai-gateway.vercel.sh/v1/",
+    "api_keys": {
+      "strategy": "RoundRobin",
+      "entries": ["vck_[redacted]", "vck_[redacted]"]
+    }
+  }
+]
