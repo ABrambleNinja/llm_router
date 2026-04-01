@@ -18,3 +18,6 @@ pub mod auth;
 
 /// Strategies for choosing an entry from a collection.
 pub mod strategy;
+
+/// JSON utilities.
+pub mod json;

@@ -13,11 +13,8 @@ use super::{
 };
 use crate::{
     error::AppError,
-    llm::{
-        self, ModelName as LlmModelName,
-        request::{ChatCompletionOverride, UnstructuredData},
-        *,
-    },
+    json::UnstructuredData,
+    llm::{self, ModelName as LlmModelName, request::ChatCompletionOverride, *},
     strategy::Strategy as _,
 };
 

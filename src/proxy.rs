@@ -7,6 +7,7 @@ use serde::Deserialize;
 
 use crate::{
     error::AppError,
+    json::UnstructuredData,
     llm,
     state::{
         AppState,
@@ -47,5 +48,5 @@ pub struct RawChatCompletion {
     pub model: RequestModelName,
 
     #[serde(flatten)]
-    pub data: llm::request::UnstructuredData,
+    pub data: UnstructuredData,
 }
