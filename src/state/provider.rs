@@ -201,15 +201,15 @@ impl ProviderManagerInner {
             .map(|p| p.details.get_request_token())
     }
 
-    /// Updates the list of models for all providers.
+    /// Refreshes the list of models for all providers.
     ///
     /// # Errors
     ///
     /// Returns an error if any of the providers fail to respond, or respond
     /// with bad data.
-    pub(super) async fn update_models(&mut self, client: &Client) -> Result<(), AppError> {
+    pub(super) async fn refresh_models(&mut self, client: &Client) -> Result<(), AppError> {
         for provider in self.upstream_providers.values_mut() {
-            provider.update_models(client).await?;
+            provider.refresh_models(client).await?;
         }
 
         Ok(())
@@ -238,8 +238,8 @@ impl Provider {
         Ok(Self { details, models })
     }
 
-    /// Updates the list of models provided by this provider.
-    async fn update_models(&mut self, client: &Client) -> Result<(), AppError> {
+    /// Refreshes the list of models provided by this provider.
+    async fn refresh_models(&mut self, client: &Client) -> Result<(), AppError> {
         let values = self.details.load_models(client).await?;
         self.models = values;
 

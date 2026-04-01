@@ -86,7 +86,7 @@ impl AppState {
         self.providers
             .write()
             .await
-            .update_models(&self.client)
+            .refresh_models(&self.client)
             .await
     }
 
