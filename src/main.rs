@@ -9,6 +9,7 @@ use llm_router::state::custom_models::CustomModelConfig;
 use llm_router::state::provider::ProviderManager;
 use llm_router::*;
 use llm_router::{state::client::Client, state::provider::ProviderConfig};
+use tower_http::cors::CorsLayer;
 
 #[derive(Parser, Debug)]
 struct Config {
@@ -61,7 +62,8 @@ async fn main() -> anyhow::Result<()> {
             app_state,
             auth::require_auth,
         ))
-        .fallback(error::not_found);
+        .fallback(error::not_found)
+        .layer(CorsLayer::very_permissive());
 
     let listener = tokio::net::TcpListener::bind((config.host, config.port)).await?;
 
