@@ -55,7 +55,7 @@ pub struct AccessKeyConfig {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ApiKey {
-    pub key: Uuid,
+    key: Uuid,
 }
 
 /// Permissions for an API key.

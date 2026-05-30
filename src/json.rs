@@ -9,7 +9,7 @@ use serde_json::value::Value;
 /// Note: this is assumed to not contain overrides of "model".
 #[derive(Default, Clone, Debug, Serialize, Deserialize)]
 #[serde(transparent)]
-pub struct UnstructuredData(HashMap<String, Value>);
+pub struct UnstructuredData(pub HashMap<String, Value>);
 
 impl UnstructuredData {
     /// Merges self and other, prioritizing values from other.
