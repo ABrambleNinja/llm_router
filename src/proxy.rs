@@ -41,6 +41,10 @@ async fn get_models(State(providers): State<ProviderManager>) -> Json<llm::respo
 fn handle_chat_completions_log(
     payload: &RawChatCompletion,
 ) -> Result<CompletionResponder, AppError> {
+    let pretty_request = serde_json::to_string_pretty(&payload.data)?;
+
+    println!("received echo request:\n{pretty_request}");
+
     let stream = payload
         .data
         .0
@@ -48,8 +52,7 @@ fn handle_chat_completions_log(
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
 
-    let content =
-        CompletionResponseMessage::new(serde_json::to_string_pretty(&payload.data)?, stream);
+    let content = CompletionResponseMessage::new(pretty_request, stream);
 
     if stream {
         Ok(CompletionResponder::Streaming(content))
