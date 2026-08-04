@@ -105,9 +105,15 @@ impl ProviderManager {
                 let name = config.name;
                 let details = config.provider;
 
-                Provider::new(details, client)
+                let provider = Provider::new(details, client)
                     .await
-                    .map(|provider| (name, provider))
+                    .map(|provider| (name.clone(), provider));
+
+                if let Err(err) = provider.as_ref() {
+                    eprintln!("error loading provider {name}: {err}");
+                }
+
+                provider
             })
             .collect();
 

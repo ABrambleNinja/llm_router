@@ -1,6 +1,7 @@
 use std::net::IpAddr;
 use std::path::PathBuf;
 
+use anyhow::Context;
 use axum::{Router, middleware};
 use clap::Parser;
 
@@ -35,18 +36,24 @@ async fn main() -> anyhow::Result<()> {
 
     tracing_subscriber::fmt::init();
 
-    let providers = std::fs::read_to_string(config.providers)?;
-    let providers: Vec<ProviderConfig> = serde_json::from_str(&providers)?;
+    let providers =
+        std::fs::read_to_string(config.providers).context("failed to read providers")?;
+    let providers: Vec<ProviderConfig> =
+        serde_json::from_str(&providers).context("failed to parse providers")?;
 
-    let custom_models = std::fs::read_to_string(config.custom_models)?;
-    let custom_models: Vec<CustomModelConfig> = serde_json::from_str(&custom_models)?;
+    let custom_models =
+        std::fs::read_to_string(config.custom_models).context("failed to read custom models")?;
+    let custom_models: Vec<CustomModelConfig> =
+        serde_json::from_str(&custom_models).context("failed to parse custom models")?;
 
     let client = Client::new()?;
 
-    let provider_data = ProviderManager::from_configs(&client, providers, custom_models).await?;
+    let provider_data = ProviderManager::from_configs(&client, providers, custom_models)
+        .await
+        .context("failed to load provider data")?;
 
-    let keys = std::fs::read_to_string(config.keys)?;
-    let keys: Vec<AccessKeyConfig> = serde_json::from_str(&keys)?;
+    let keys = std::fs::read_to_string(config.keys).context("failed to read keys")?;
+    let keys: Vec<AccessKeyConfig> = serde_json::from_str(&keys).context("failed to parse keys")?;
 
     let key_manager = keys.into_iter().collect();
 
